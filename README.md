@@ -148,6 +148,7 @@ tests/
 ├── HackerNews.BestStories.Api.ComponentTests/  In-process API tests, Hacker News stubbed (mirror the src folders)
 └── HackerNews.BestStories.Api.LoadTests/       k6 script, WireMock stub mappings and compose file (SLO)
 build/coverage.sh            Merges coverage and enforces the threshold
+build/lowered-bar.py         Lowered-bar guard: fails when a branch weakens tests, thresholds or analysis
 .githooks/pre-push           Local quality gate
 .github/                     CI, CodeQL and load test workflows, path filters, ruleset, Dependabot
 docs/implementation-plan.md  Agreed design decisions and implementation steps
@@ -331,6 +332,7 @@ written to `tests/HackerNews.BestStories.Api.LoadTests/results/`.
 
 | Gate | Local (`pre-push`) | CI |
 |---|---|---|
+| Lowered-bar guard (`build/lowered-bar.py`) | ✅ (against `origin/main`) | ✅ (pull requests) |
 | Formatting (`dotnet format --verify-no-changes`) | ✅ | ✅ |
 | Build with analyzers, warnings as errors | ✅ | ✅ |
 | Unit and component tests | ✅ | ✅ |
@@ -340,8 +342,15 @@ written to `tests/HackerNews.BestStories.Api.LoadTests/results/`.
 | CodeQL static analysis | | ✅ |
 | SLO load test | | ✅ (on demand) |
 
+The lowered-bar guard compares the branch with its merge base and fails when it skips or focuses
+tests, deletes tests (more declarations removed than added, so moves and renames pass), loosens or
+removes the coverage or load-test thresholds, or adds suppressions outside test files
+(`#pragma warning disable`, `[SuppressMessage]`, `<NoWarn>`, `[ExcludeFromCodeCoverage]`…). When the
+owner agrees that the bar must move, a `Lowered-bar: <reason>` trailer in a commit message accepts
+the findings (the check passes and lists them). Only the owner adds that trailer; agents never do.
+
 `main` is protected by a repository ruleset ([definition](.github/rulesets/main.json)): changes go
-through pull requests, the `Build & test`, `Docker image` and `Analyze C#` checks must pass and the
+through pull requests, the `Build & test`, `Docker image`, `Analyze C#` and `Lowered bar` checks must pass and the
 branch must be up to date. Force pushes and deletion are blocked.
 
 CI and CodeQL jobs only run when files that affect them change (see
